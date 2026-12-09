@@ -344,6 +344,7 @@ function vItems(){
   if(!full() && db.items.length>=FREE_ITEMS){
     h+='<div class="lock"><b>وصلت للحد المجاني</b><div class="muted" style="margin-top:4px">النسخة المجانية بتسجّل '+FREE_ITEMS+' أصناف. افتح النسخة الكاملة عشان تضيف على كيفك.</div><button class="btn sm" style="margin-top:10px;background:#0f6b4f;color:#fff;border:0" onclick="openActivate()">افتح النسخة الكاملة</button></div>';
   }
+  if(db.items.some(function(i){return i.demo})) h+='<div class="lock" style="background:#eaf4ee;border-color:#cfe0d5"><b>في أصناف مثال</b><div class="muted" style="margin-top:4px">دي أصناف حطيناها عشان تشوف البرنامج شغال. امسحها قبل ما تحط أصنافك.</div><button class="btn sm" style="margin-top:8px;background:#fff;color:#0f6b4f;border:2px solid #cfe0d5" onclick="delDemo()">امسح أصناف المثال</button></div>';
   if(!db.items.length) h+='<div class="empty">مفيش أصناف لسه.<br>ضيف اللي بتبيعه في محلك.</div>';
   db.items.forEach(function(it){
     var profit=it.sell-it.buy;
@@ -450,6 +451,7 @@ function addExp(){
   if(!a||a<=0){ toast('اكتب المبلغ'); return }
   db.exps.push({id:uid(),ts:Date.now(),desc:d||'مصروف',amount:a}); save(); render(); toast('اتسجل ✓');
 }
+function delDemo(){ db.items=db.items.filter(function(i){return !i.demo}); save(); render(); toast('اتمسحوا ✓') }
 function delExp(id){ if(!confirm('تمسح المصروف ده؟')) return; db.exps=db.exps.filter(function(e){return e.id!==id}); save(); render() }
 function delItem(id){
   if(!confirm('تمسح الصنف ده؟ (المبيعات القديمة بتفضل في التقارير)')) return;
@@ -650,11 +652,11 @@ function installGuide(){
     +'<button class="btn" style="margin-top:14px" onclick="closeSheet()">تمام</button>');
 }
 function seedDemo(){
-  var demo=[['شاي','10','6'],['سكر كيلو','32','28'],['مياه صغيرة','5','3'],['لبن علبة','18','15'],['بيبسي','15','12']];
+  var demo=[['شاي','10','6'],['سكر كيلو','32','28'],['مياه صغيرة','5','3'],['لبن علبة','18','15']];
   demo.forEach(function(d){
-    if(!db.items.some(function(i){return i.name===d[0]})) db.items.push({id:uid(),name:d[0],sell:parseFloat(d[1]),buy:parseFloat(d[2])});
+    if(!db.items.some(function(i){return i.name===d[0]})) db.items.push({id:uid(),name:d[0],sell:parseFloat(d[1]),buy:parseFloat(d[2]),demo:true});
   });
-  save(); render(); toast('دي أصناف مثال — امسحها من شاشة الأصناف');
+  save(); render(); toast('دي أصناف مثال — امسحها وقت ما تحب');
 }
 function saveFirstShop(){
   var v=(document.getElementById('firstShop').value||'').trim();
