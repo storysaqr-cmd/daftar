@@ -127,7 +127,7 @@ a{color:#0f6b4f}
     <h1 id="shopName">دفتر المحل</h1>
     <div class="sub" id="topSub">حساباتك في جيبك</div>
   </div>
-  <button class="iconbtn" id="installBtn" style="display:none" aria-label="ثبّت التطبيق">⬇️</button>
+  <button class="iconbtn" id="installBtn" aria-label="ثبّت التطبيق">⬇️</button>
 </header>
 
 <main id="view"></main>
@@ -306,6 +306,9 @@ function render(){
 
 function vHome(tt){
   var h='';
+  if(!db.shop){
+    h+='<div class="card" style="background:#eaf4ee"><h3 style="margin:0 0 8px">اسم محلك إيه؟</h3><div class="row" style="gap:8px"><input id="firstShop" placeholder="اكتب اسم المحل" style="flex:1"><button class="btn sm" style="min-height:50px" onclick="saveFirstShop()">حفظ</button></div><div class="hint">الاسم بيطلع فوق في البرنامج وفي التقرير اللي تطبعه.</div></div>';
+  }
   h+='<div class="grid3" style="margin-bottom:12px">'
     +'<div class="stat"><div class="lbl">مبيعات النهاردة</div><div class="val green">'+short(tt.rev)+'</div></div>'
     +'<div class="stat"><div class="lbl">مصاريف النهاردة</div><div class="val red">'+short(tt.ex)+'</div></div>'
@@ -313,7 +316,7 @@ function vHome(tt){
     +'</div>';
 
   if(!db.items.length){
-    h+='<div class="card"><h2>ابدأ من هنا</h2><p class="muted">ضيف أصنافك الأول (الاسم، سعر البيع، سعر الشراء)، وبعد كده تبيعهم بضغطة واحدة.</p><button class="btn" onclick="addItemSheet()">➕ ضيف أول صنف</button></div>';
+    h+='<div class="card"><h2>ابدأ من هنا</h2><p class="muted">ضيف أصنافك الأول (الاسم، سعر البيع، سعر الشراء)، وبعد كده تبيعهم بضغطة واحدة.</p><button class="btn" onclick="addItemSheet()">➕ ضيف أول صنف</button><button class="btn ghost" style="margin-top:8px" onclick="seedDemo()">👀 أو شوف مثال جاهز الأول</button></div>';
     return h;
   }
   h+='<div class="card"><div class="row between" style="margin-bottom:10px"><h2 style="margin:0">بيع سريع</h2><span class="muted">دوس على الصنف</span></div><div class="sellgrid">';
@@ -427,6 +430,7 @@ function vSet(){
   h+='<div class="card"><h3>النسخة</h3><div class="row between"><span>الحالة</span><span class="pill '+(full()?'':'free')+'">'+(full()?'النسخة الكاملة ✓':'النسخة المجانية')+'</span></div>'
     +'<button class="btn" style="margin-top:12px" onclick="openActivate()">'+(full()?'تغيير الكود':'عندي كود تفعيل')+'</button>'
     +'<div class="hint">الكود بيشتغل من غير نت، وبيتفضل محفوظ على الجهاز ده.</div></div>';
+  h+='<div class="card"><h3>التطبيق على الشاشة الرئيسية</h3><p class="muted">لو لسه بتفتح البرنامج من اللينك كل مرة، ثبّته على شاشة الموبايل ويفتح زي أي تطبيق.</p><button class="btn sec" onclick="installGuide()">إزاي أثبّته؟</button></div>';
   h+='<div class="card"><h3>نسخة احتياطية</h3><p class="muted">نزّل ملف فيه كل بياناتك، واحفظه على الواتساب أو في الميموري. لو مسحت التطبيق ترجّع بيه كل حاجة.</p>'
     +'<button class="btn sec" onclick="exportData()">⬇️ نزّل نسخة احتياطية</button>'
     +'<label class="btn ghost" style="margin-top:10px;text-align:center;line-height:22px">⬆️ رجّع من نسخة<input type="file" accept=".json,application/json" style="display:none" onchange="importData(this)"></label></div>';
@@ -630,11 +634,33 @@ document.getElementById('tabs').addEventListener('click',function(e){
 document.getElementById('gear').addEventListener('click',function(){ tab='set'; setTab('set') });
 
 var deferredPrompt=null;
-window.addEventListener('beforeinstallprompt',function(e){
-  e.preventDefault(); deferredPrompt=e;
-  var b=document.getElementById('installBtn'); b.style.display='flex';
-  b.onclick=function(){ deferredPrompt.prompt(); deferredPrompt=null; b.style.display='none' };
+window.addEventListener('beforeinstallprompt',function(e){ e.preventDefault(); deferredPrompt=e; });
+document.getElementById('installBtn').addEventListener('click',function(){
+  if(deferredPrompt){ deferredPrompt.prompt(); deferredPrompt=null; return }
+  installGuide();
 });
+function installGuide(){
+  var ua=navigator.userAgent||'';
+  var isIOS=/iPad|iPhone|iPod/.test(ua) || (navigator.platform==='MacIntel' && navigator.maxTouchPoints>1);
+  var steps = isIOS
+    ? '<b>على الآيفون:</b><div class="muted" style="margin-top:6px">١) افتح البرنامج من سفاري (مش من جوه فيسبوك أو واتساب).<br>٢) دوس على زرار المشاركة (المربع اللي فوقه سهم).<br>٣) اختار «إضافة إلى الشاشة الرئيسية».<br>٤) دوس «إضافة».</div>'
+    : '<b>على الأندرويد:</b><div class="muted" style="margin-top:6px">١) افتح البرنامج من كروم.<br>٢) دوس على النقط التلاتة اللي فوق.<br>٣) اختار «تثبيت التطبيق» أو «إضافة إلى الشاشة الرئيسية».<br>٤) دوس «تثبيت».</div>';
+  sheet('<h3>ثبّت البرنامج على موبايلك</h3>'+steps
+    +'<div class="hint">بعد التثبيت هتلاقي أيقونة «دفتر المحل» على الشاشة، وتفتح على طول من غير نت.</div>'
+    +'<button class="btn" style="margin-top:14px" onclick="closeSheet()">تمام</button>');
+}
+function seedDemo(){
+  var demo=[['شاي','10','6'],['سكر كيلو','32','28'],['مياه صغيرة','5','3'],['لبن علبة','18','15'],['بيبسي','15','12'],['سجائر','70','65']];
+  demo.forEach(function(d){
+    if(!db.items.some(function(i){return i.name===d[0]})) db.items.push({id:uid(),name:d[0],sell:parseFloat(d[1]),buy:parseFloat(d[2])});
+  });
+  save(); render(); toast('دي أصناف مثال — امسحها من شاشة الأصناف');
+}
+function saveFirstShop(){
+  var v=(document.getElementById('firstShop').value||'').trim();
+  if(!v){ toast('اكتب اسم المحل'); return }
+  db.shop=v; save(); render(); toast('تمام يا '+v+' ✓');
+}
 
 /* service worker */
 if('serviceWorker' in navigator){
