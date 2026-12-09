@@ -571,7 +571,10 @@ function doSell(credit){
   }
   closeSheet(); pickCust(function(cid){
     db.sales.push({id:uid(),ts:Date.now(),itemId:it.id,name:it.name,qty:sellState.qty,price:it.sell,cost:it.buy,credit:true,custId:cid});
-    save(); render(); toast('اتسجل آجل ✓');
+    if(typeof it.qty==='number') it.qty=it.qty-sellState.qty;
+    save(); render();
+    if(typeof it.qty==='number' && it.qty<=(it.min||3)) toast('اتسجل آجل ✓ — فاضل '+it.qty+' من '+it.name);
+    else toast('اتسجل آجل ✓');
   });
 }
 function pickCust(cb){
