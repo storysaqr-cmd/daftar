@@ -404,6 +404,10 @@ function vRep(){
     +'<div class="row between" style="margin-top:6px"><div>تكلفة البضاعة المتباعة</div><b>'+short(t.cost)+'</b></div>'
     +'<div class="row between" style="margin-top:6px"><div>الربح قبل المصاريف</div><b class="green">'+short(t.gross)+'</b></div></div>';
   var per=itemProfit(rng[0],rng[1]);
+  if(!full()){
+    h+='<div class="lock"><b>ربح كل صنف</b><div class="muted" style="margin-top:4px">تعرف كل صنف كسبك كام بالظبط، وترتيب أصنافك من الأكثر ربحًا. الميزة دي في النسخة الكاملة.</div><button class="btn sm" style="margin-top:10px;background:#0f6b4f;color:#fff;border:0" onclick="openActivate()">افتح النسخة الكاملة</button></div>';
+    return h;
+  }
   h+='<div class="card"><h3>ربح كل صنف</h3>';
   if(!per.length) h+='<div class="empty">مفيش مبيعات في الفترة دي</div>';
   else{
