@@ -1,4 +1,4 @@
-var CACHE='daftar-v2';
+var CACHE='daftar-v3';
 var ASSETS=['./','./index.html','./manifest.webmanifest','./icon-192.png','./icon-512.png'];
 
 self.addEventListener('install',function(e){
