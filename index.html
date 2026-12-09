@@ -650,7 +650,7 @@ function installGuide(){
     +'<button class="btn" style="margin-top:14px" onclick="closeSheet()">تمام</button>');
 }
 function seedDemo(){
-  var demo=[['شاي','10','6'],['سكر كيلو','32','28'],['مياه صغيرة','5','3'],['لبن علبة','18','15'],['بيبسي','15','12'],['سجائر','70','65']];
+  var demo=[['شاي','10','6'],['سكر كيلو','32','28'],['مياه صغيرة','5','3'],['لبن علبة','18','15'],['بيبسي','15','12']];
   demo.forEach(function(d){
     if(!db.items.some(function(i){return i.name===d[0]})) db.items.push({id:uid(),name:d[0],sell:parseFloat(d[1]),buy:parseFloat(d[2])});
   });
