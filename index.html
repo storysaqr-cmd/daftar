@@ -325,6 +325,14 @@ function vHome(tt){
   });
   h+='</div></div>';
 
+  if(full()){
+    var low=db.items.filter(function(i){return typeof i.qty==='number' && i.qty<=(i.min||3)});
+    if(low.length){
+      h+='<div class="card" style="border:2px solid #f0dcae;background:#fffdf6"><div class="row between" style="margin-bottom:6px"><h2 style="margin:0">محتاج تشتريه</h2><span class="pill free">'+low.length+'</span></div>';
+      low.slice(0,6).forEach(function(i){ h+='<div class="row between" style="padding:6px 0;border-bottom:1px solid #f6efe0"><div class="grow">'+esc(i.name)+'</div><b class="red">فاضل '+i.qty+'</b></div>' });
+      h+='<button class="btn sm sec" style="margin-top:10px" onclick="setTab(\'rep\')">شوف التفاصيل</button></div>';
+    }
+  }
   var last=db.sales.slice().sort(function(a,b){return b.ts-a.ts}).slice(0,6);
   if(last.length){
     h+='<div class="card"><h2>آخر اللي اتباع</h2>';
@@ -348,7 +356,11 @@ function vItems(){
   if(!db.items.length) h+='<div class="empty">مفيش أصناف لسه.<br>ضيف اللي بتبيعه في محلك.</div>';
   db.items.forEach(function(it){
     var profit=it.sell-it.buy;
-    h+='<div class="item"><div class="grow"><div class="nm">'+esc(it.name)+'</div><div class="pr">يبيع بـ '+short(it.sell)+' · بيقف عليك '+short(it.buy)+' · ربح القطعة <b class="'+(profit>=0?'green':'red')+'">'+short(profit)+'</b></div></div>'
+    var stk = (typeof it.qty==='number')
+      ? '<div class="pr">فاضل <b class="'+(it.qty<=(it.min||3)?'red':'green')+'">'+it.qty+'</b>'+((it.qty<=(it.min||3))?' · محتاج تشتريه':'')+'</div>'
+      : '';
+    h+='<div class="item"><div class="grow"><div class="nm">'+esc(it.name)+'</div><div class="pr">يبيع بـ '+short(it.sell)+' · بيقف عليك '+short(it.buy)+' · ربح القطعة <b class="'+(profit>=0?'green':'red')+'">'+short(profit)+'</b></div>'+stk+'</div>'
+      +(typeof it.qty==='number' ? '<button class="btn sm" style="background:#eaf4ee;color:#0f6b4f" onclick="restock(\''+it.id+'\')">+ كمية</button>' : '')
       +'<button class="btn sm sec" onclick="editItem(\''+it.id+'\')">تعديل</button>'
       +'<button class="btn sm" style="background:#fdecea;color:#c0392b" onclick="delItem(\''+it.id+'\')">مسح</button></div>';
   });
@@ -407,6 +419,20 @@ function vRep(){
   h+='<div class="card"><div class="row between"><div>عدد العمليات</div><b>'+t.count+'</b></div>'
     +'<div class="row between" style="margin-top:6px"><div>تكلفة البضاعة المتباعة</div><b>'+short(t.cost)+'</b></div>'
     +'<div class="row between" style="margin-top:6px"><div>الربح قبل المصاريف</div><b class="green">'+short(t.gross)+'</b></div></div>';
+  if(full()){
+    var low=db.items.filter(function(i){return typeof i.qty==='number' && i.qty<=(i.min||3)});
+    h+='<div class="card" style="border:2px solid #f0dcae"><h3>محتاج تشتريه</h3>';
+    if(!low.length) h+='<div class="empty">كل الأصناف مخزونها تمام ✓</div>';
+    else{
+      h+='<table><thead><tr><th>الصنف</th><th>فاضل</th><th>الطلب المقترح</th></tr></thead><tbody>';
+      low.forEach(function(i){
+        var sug=Math.max((i.min||3)*2-i.qty,1);
+        h+='<tr><td>'+esc(i.name)+'</td><td class="red"><b>'+i.qty+'</b></td><td>'+sug+'</td></tr>';
+      });
+      h+='</tbody></table><div class="hint">الطلب المقترح تقريبي: ضعف حد التنبيه ناقص الفاضل.</div>';
+    }
+    h+='</div>';
+  }
   var per=itemProfit(rng[0],rng[1]);
   if(!full()){
     h+='<div class="lock"><b>ربح كل صنف</b><div class="muted" style="margin-top:4px">تعرف كل صنف كسبك كام بالظبط، وترتيب أصنافك من الأكثر ربحًا. الميزة دي في النسخة الكاملة.</div><button class="btn sm" style="margin-top:10px;background:#0f6b4f;color:#fff;border:0" onclick="openActivate()">افتح النسخة الكاملة</button></div>';
@@ -451,6 +477,20 @@ function addExp(){
   if(!a||a<=0){ toast('اكتب المبلغ'); return }
   db.exps.push({id:uid(),ts:Date.now(),desc:d||'مصروف',amount:a}); save(); render(); toast('اتسجل ✓');
 }
+function restock(id){
+  var it=db.items.filter(function(i){return i.id===id})[0]; if(!it) return;
+  sheet('<h3>'+esc(it.name)+'</h3><div class="muted" style="margin-bottom:10px">فاضل دلوقتي: '+(typeof it.qty==='number'?it.qty:'؟')+'</div>'
+    +'<div class="field"><label>جبت كام كمان؟</label><input id="rsQty" type="number" inputmode="numeric" placeholder="مثلاً 24"></div>'
+    +'<button class="btn" onclick="doRestock(\''+id+'\')">ضيف للمخزون</button>'
+    +'<button class="btn sec" style="margin-top:8px" onclick="closeSheet()">إلغاء</button>');
+}
+function doRestock(id){
+  var it=db.items.filter(function(i){return i.id===id})[0]; if(!it) return;
+  var q=parseFloat(document.getElementById('rsQty').value);
+  if(!q||q<=0){ toast('اكتب الكمية'); return }
+  it.qty=(typeof it.qty==='number'?it.qty:0)+q;
+  save(); closeSheet(); render(); toast('المخزون بقى '+it.qty+' ✓');
+}
 function delDemo(){ db.items=db.items.filter(function(i){return !i.demo}); save(); render(); toast('اتمسحوا ✓') }
 function delExp(id){ if(!confirm('تمسح المصروف ده؟')) return; db.exps=db.exps.filter(function(e){return e.id!==id}); save(); render() }
 function delItem(id){
@@ -466,11 +506,17 @@ function sheet(html){
 function closeSheet(){ document.getElementById('sheetHost').innerHTML='' }
 
 function addItemSheet(it){
-  var isEdit=!!it;
+  var isEdit=!!it, f=full();
+  var stock = f
+    ? '<div class="grid2"><div class="field"><label>الكمية اللي فاضلة</label><input id="iQty" type="number" inputmode="numeric" value="'+(isEdit&&typeof it.qty==='number'?it.qty:'')+'" placeholder="مثلاً 20"></div>'
+      +'<div class="field"><label>نبّهني عند</label><input id="iMin" type="number" inputmode="numeric" value="'+(isEdit&&it.min?it.min:3)+'"></div></div>'
+      +'<div class="hint" style="margin-bottom:10px">لو سيبت الكمية فاضية، البرنامج مش هيتابع مخزون الصنف ده.</div>'
+    : '<div class="lock" style="margin-bottom:10px"><b>متابعة المخزون في النسخة الكاملة</b><div class="muted" style="margin-top:4px">تعرف فاضل كام من كل صنف، وتنبيه قبل ما يخلص، وقايمة اللي محتاج تشتريه.</div><button class="btn sm" style="margin-top:8px;background:#0f6b4f;color:#fff;border:0" onclick="closeSheet();openActivate()">افتح النسخة الكاملة</button></div>';
   sheet('<h3>'+(isEdit?'تعديل صنف':'صنف جديد')+'</h3>'
     +'<div class="field"><label>اسم الصنف</label><input id="iName" value="'+esc(isEdit?it.name:'')+'" placeholder="مثال: سيجارة، علبة لبن، شاحن"></div>'
     +'<div class="field"><label>سعر البيع (اللي بتبيعه بيه)</label><input id="iSell" type="number" inputmode="decimal" step="0.25" value="'+(isEdit?it.sell:'')+'" placeholder="0"></div>'
     +'<div class="field"><label>سعر الشراء (بيقف عليك بكام)</label><input id="iBuy" type="number" inputmode="decimal" step="0.25" value="'+(isEdit?it.buy:'')+'" placeholder="0"></div>'
+    +stock
     +'<button class="btn" onclick="saveItem('+(isEdit?"'"+it.id+"'":'null')+')">حفظ</button>'
     +'<button class="btn sec" style="margin-top:8px" onclick="closeSheet()">إلغاء</button>');
 }
@@ -481,11 +527,15 @@ function saveItem(id){
   if(!name){ toast('اكتب اسم الصنف'); return }
   if(isNaN(sell)||sell<0){ toast('اكتب سعر البيع'); return }
   if(isNaN(buy)||buy<0) buy=0;
+  var qtyEl=document.getElementById('iQty'), minEl=document.getElementById('iMin');
+  var qty=null, min=3;
+  if(qtyEl){ if(qtyEl.value!==''){ qty=parseFloat(qtyEl.value); if(isNaN(qty)) qty=null } }
+  if(minEl){ if(minEl.value!==''){ min=parseFloat(minEl.value); if(isNaN(min)) min=3 } }
   if(id){
-    db.items.forEach(function(i){ if(i.id===id){ i.name=name; i.sell=sell; i.buy=buy } });
+    db.items.forEach(function(i){ if(i.id===id){ i.name=name; i.sell=sell; i.buy=buy; if(qtyEl){ i.qty=qty; i.min=min } } });
   }else{
     if(!full() && db.items.length>=FREE_ITEMS){ closeSheet(); openActivate(); return }
-    db.items.push({id:uid(),name:name,sell:sell,buy:buy});
+    db.items.push({id:uid(),name:name,sell:sell,buy:buy,qty:qty,min:min});
   }
   save(); closeSheet(); render(); toast('اتحفظ ✓');
 }
@@ -513,7 +563,10 @@ function doSell(credit){
   if(credit && !full()){ closeSheet(); openActivate(); return }
   if(!credit){
     db.sales.push({id:uid(),ts:Date.now(),itemId:it.id,name:it.name,qty:sellState.qty,price:it.sell,cost:it.buy,credit:false,custId:null});
-    save(); closeSheet(); render(); toast('تم ✓ '+money(it.sell*sellState.qty));
+    if(typeof it.qty==='number') it.qty=it.qty-sellState.qty;
+    save(); closeSheet(); render();
+    if(typeof it.qty==='number' && it.qty<=(it.min||3)) toast('تم ✓ — فاضل '+it.qty+' من '+it.name);
+    else toast('تم ✓ '+money(it.sell*sellState.qty));
     return;
   }
   closeSheet(); pickCust(function(cid){
